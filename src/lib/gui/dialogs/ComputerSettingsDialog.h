@@ -8,7 +8,9 @@
 #pragma once
 
 #include <QDialog>
+#include <QList>
 
+class QComboBox;
 class QWidget;
 class QString;
 
@@ -37,8 +39,13 @@ private Q_SLOTS:
   void removeAlias() const;
   void checkNewAliasName(const QString &text);
   void aliasSelected();
+  void applyModifierPreset(int index);
+  void updateModifierPreset();
 
 private:
+  void setupModifierPresets();
+  QList<QComboBox *> modifierCombos() const;
+
   std::unique_ptr<Ui::ComputerSettingsDialog> ui;
   Computer *m_computer;
 };

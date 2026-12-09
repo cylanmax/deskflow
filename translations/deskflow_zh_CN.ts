@@ -328,6 +328,33 @@ p, li { white-space: pre-wrap; }
         <source>The computer name cannot be the same as an alias. Please either remove the alias or change the computer name.</source>
         <translation type="unfinished">计算机名称不能与别名相同。请删除别名或更改计算机名称。</translation>
     </message>
+    <message>
+        <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mac → Windows/Linux</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Windows/Linux → Mac</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remaps the modifier keys received by this computer.
+Set it on the computer being controlled:
+Mac → Windows/Linux: Command → Ctrl, Option → Win, Control → Alt
+Windows/Linux → Mac: Ctrl → Command, Win → Option, Alt → Control</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre&amp;set</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ComputerSetupModel</name>
