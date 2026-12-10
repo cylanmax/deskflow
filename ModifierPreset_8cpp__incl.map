@@ -1,0 +1,17 @@
+<map id="src/lib/gui/config/ModifierPreset.cpp" name="src/lib/gui/config/ModifierPreset.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="182,5,316,44"/>
+<area shape="rect" id="Node000002" href="$ModifierPreset_8h.html" title=" " alt="" coords="192,92,307,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="250,42,252,77,247,75,248,47"/>
+<area shape="rect" id="Node000003" href="$KeyboardModifier_8h.html" title=" " alt="" coords="85,165,272,189"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,115,203,156,199,152,236,119"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="296,165,346,189"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="262,115,301,154,296,154,261,120"/>
+<area shape="rect" id="Node000004" href="$KeyModifierID_8h.html" title=" " alt="" coords="5,237,120,262"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="158,192,96,231,93,227,161,188"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="144,237,213,262"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="180,188,181,223,176,221,177,192"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="238,237,303,262"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="194,187,246,227,241,228,193,193"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="31,310,94,335"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="64,261,65,295,60,294,61,265"/>
+</map>
