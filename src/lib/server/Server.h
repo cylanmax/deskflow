@@ -17,6 +17,7 @@
 #include "deskflow/MouseTypes.h"
 #include "server/Config.h"
 
+#include <array>
 #include <climits>
 #include <map>
 #include <set>
@@ -58,6 +59,27 @@ public:
       // do nothing
     }
     ~LockCursorToComputerInfo() override = default; // do nothing
+
+  public:
+    State m_state;
+  };
+
+  //! Pause sharing data
+  class PauseSharingInfo : public EventData
+  {
+  public:
+    enum State
+    {
+      kOff,
+      kOn,
+      kToggle
+    };
+
+    explicit PauseSharingInfo(State state = kToggle) : m_state(state)
+    {
+      // do nothing
+    }
+    ~PauseSharingInfo() override = default; // do nothing
 
   public:
     State m_state;
@@ -323,6 +345,7 @@ private:
   void handleToggleComputerEvent(const Event &);
   void handleKeyboardBroadcastEvent(const Event &event);
   void handleLockCursorToComputerEvent(const Event &event);
+  void handlePauseSharingEvent(const Event &event);
 
   // event processing
   void onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum);
@@ -464,6 +487,14 @@ private:
 
   // computer locking (former scroll lock)
   bool m_lockedToComputer = false;
+
+  // sharing paused: the cursor stays on the primary computer and clipboard
+  // changes made on the primary computer are not shared.
+  bool m_paused = false;
+
+  // true for each clipboard the primary computer took while sharing was paused.
+  // its contents are held back until the primary computer takes it again.
+  std::array<bool, kClipboardEnd> m_clipboardHeldWhilePaused{};
 
   bool m_defaultLockToComputerState = false;
   bool m_disableLockToComputer = false;

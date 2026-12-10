@@ -904,6 +904,27 @@ void Config::parseAction(
     action = new InputFilter::LockCursorToComputerAction(m_events, mode);
   }
 
+  else if (name == "pauseSharing") {
+    if (args.size() > 1) {
+      throw ServerConfigReadException(s, "syntax for action: pauseSharing([{off|on|toggle}])");
+    }
+
+    InputFilter::PauseSharingAction::Mode mode = InputFilter::PauseSharingAction::kToggle;
+    if (args.size() == 1) {
+      if (args[0] == "off") {
+        mode = InputFilter::PauseSharingAction::kOff;
+      } else if (args[0] == "on") {
+        mode = InputFilter::PauseSharingAction::kOn;
+      } else if (args[0] == "toggle") {
+        mode = InputFilter::PauseSharingAction::kToggle;
+      } else {
+        throw ServerConfigReadException(s, "syntax for action: pauseSharing([{off|on|toggle}])");
+      }
+    }
+
+    action = new InputFilter::PauseSharingAction(m_events, mode);
+  }
+
   else if (name == "restartServer") {
     if (args.size() > 1) {
       throw ServerConfigReadException(s, "syntax for action: restartServer([{{restart}}])");

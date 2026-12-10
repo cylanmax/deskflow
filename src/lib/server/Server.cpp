@@ -113,6 +113,9 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
   m_events->addHandler(EventTypes::ServerLockCursorToComputer, m_inputFilter, [this](const auto &e) {
     handleLockCursorToComputerEvent(e);
   });
+  m_events->addHandler(EventTypes::ServerPauseSharing, m_inputFilter, [this](const auto &e) {
+    handlePauseSharingEvent(e);
+  });
   m_events->addHandler(EventTypes::PrimaryComputerFakeInputBegin, m_inputFilter, [this](const auto &) {
     m_primaryClient->fakeInputBegin();
   });
@@ -166,6 +169,7 @@ Server::~Server()
   m_events->removeHandler(PrimaryScreenSaverDeactivated, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryComputerFakeInputBegin, m_inputFilter);
   m_events->removeHandler(PrimaryComputerFakeInputEnd, m_inputFilter);
+  m_events->removeHandler(ServerPauseSharing, m_inputFilter);
   m_events->removeHandler(Timer, this);
   stopSwitch();
 
@@ -340,7 +344,7 @@ uint32_t Server::getActivePrimarySides() const
   using enum DirectionMask;
   using enum Direction;
   uint32_t sides = 0;
-  if (!isLockedToComputerServer()) {
+  if (!m_paused && !isLockedToComputerServer()) {
     if (hasAnyNeighbor(m_primaryClient, Left)) {
       sides |= static_cast<int>(LeftMask);
     }
@@ -365,6 +369,11 @@ bool Server::isLockedToComputerServer() const
 
 bool Server::isLockedToComputer() const
 {
+  // pausing keeps the cursor on the primary computer, even if locking is disabled
+  if (m_paused) {
+    return true;
+  }
+
   if (m_disableLockToComputer) {
     return false;
   }
@@ -436,6 +445,11 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
 
   assert(m_active != nullptr);
 
+  if (m_paused && dst != m_primaryClient) {
+    LOG_INFO("sharing is paused, not switching to \"%s\"", getName(dst).c_str());
+    return;
+  }
+
   LOG_INFO("switch from \"%s\" to \"%s\" at %d,%d", getName(m_active).c_str(), getName(dst).c_str(), x, y);
 
   // stop waiting to switch
@@ -465,7 +479,7 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
     if (m_active == m_primaryClient && m_enableClipboard) {
       for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
         const ClipboardInfo &clipboard = m_clipboards[id];
-        if (clipboard.m_clipboardOwner == getName(m_primaryClient)) {
+        if (clipboard.m_clipboardOwner == getName(m_primaryClient) && !m_clipboardHeldWhilePaused[id]) {
           onClipboardChanged(m_primaryClient, id, clipboard.m_clipboardSeqNum);
         }
       }
@@ -1173,6 +1187,15 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   }
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
 
+  // while sharing is paused, keep whatever the primary computer copies to itself
+  if (grabber == m_primaryClient) {
+    m_clipboardHeldWhilePaused[info->m_id] = m_paused;
+    if (m_paused) {
+      LOG_DEBUG("sharing is paused, not sharing clipboard %d", info->m_id);
+      return;
+    }
+  }
+
   // ignore grab if sequence number is old.  always allow primary
   // computer to grab.
   ClipboardInfo &clipboard = m_clipboards[info->m_id];
@@ -1220,6 +1243,10 @@ void Server::handleClipboardChanged(const Event &event, BaseClientProxy *client)
     return;
   }
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
+  if (client == m_primaryClient && m_clipboardHeldWhilePaused[info->m_id]) {
+    LOG_DEBUG("ignored update of clipboard %d, it was taken while sharing was paused", info->m_id);
+    return;
+  }
   onClipboardChanged(client, info->m_id, info->m_sequenceNumber);
 }
 
@@ -1437,6 +1464,49 @@ void Server::handleLockCursorToComputerEvent(const Event &event)
   }
 }
 
+void Server::handlePauseSharingEvent(const Event &event)
+{
+  const auto *info = static_cast<PauseSharingInfo *>(event.getData());
+
+  // choose new state
+  bool newState;
+  switch (info->m_state) {
+  default:
+  case PauseSharingInfo::kOn:
+    newState = true;
+    break;
+
+  case PauseSharingInfo::kOff:
+    newState = false;
+    break;
+
+  case PauseSharingInfo::kToggle:
+    newState = !m_paused;
+    break;
+  }
+
+  if (newState == m_paused) {
+    return;
+  }
+
+  // bring the cursor back to the primary computer before pausing
+  if (newState && m_active != m_primaryClient) {
+    jumpToComputer(m_primaryClient);
+    if (m_active != m_primaryClient) {
+      LOG_WARN("can't pause sharing, unable to leave computer \"%s\"", getName(m_active).c_str());
+      return;
+    }
+  }
+
+  m_paused = newState;
+  LOG_INFO("sharing %s", m_paused ? "paused" : "resumed");
+
+  if (m_paused) {
+    stopSwitch();
+  }
+  m_primaryClient->reconfigure(getActivePrimarySides());
+}
+
 void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
 {
   ClipboardInfo &clipboard = m_clipboards[id];
@@ -1548,6 +1618,11 @@ void Server::onKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const s
       }
     }
     for (ClientList::const_iterator index = m_clients.begin(); index != m_clients.end(); ++index) {
+      // while paused no key presses reach other computers. key releases are
+      // still sent so that keys pressed before pausing do not stay down.
+      if (m_paused && index->second != m_primaryClient) {
+        continue;
+      }
       if (IKeyState::KeyInfo::contains(computers, index->first)) {
         index->second->keyDown(id, mask, button, lang);
       }

@@ -152,6 +152,31 @@ public:
     IEventQueue *m_events;
   };
 
+  // PauseSharingAction
+  class PauseSharingAction : public Action
+  {
+  public:
+    enum Mode
+    {
+      kOff,
+      kOn,
+      kToggle
+    };
+
+    explicit PauseSharingAction(IEventQueue *events, Mode = kToggle);
+
+    Mode getMode() const;
+
+    // Action overrides
+    Action *clone() const override;
+    std::string format() const override;
+    void perform(const Event &) override;
+
+  private:
+    Mode m_mode;
+    IEventQueue *m_events;
+  };
+
   class RestartServer : public Action
   {
   public:

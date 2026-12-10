@@ -7,7 +7,10 @@
 
 #include "ServerTests.h"
 
+#include "server/InputFilter.h"
 #include "server/Server.h"
+
+#include <memory>
 
 void ServerTests::SwitchToComputerInfo_alloc_computer()
 {
@@ -22,6 +25,26 @@ void ServerTests::KeyboardBroadcastInfo_alloc_stateAndComputers()
   QCOMPARE(info->m_state, Server::KeyboardBroadcastInfo::State::kOn);
   QCOMPARE(info->m_computers, "test");
   delete info;
+}
+
+void ServerTests::PauseSharingInfo_alloc_state()
+{
+  Server::PauseSharingInfo defaultInfo;
+  QCOMPARE(defaultInfo.m_state, Server::PauseSharingInfo::kToggle);
+
+  Server::PauseSharingInfo info(Server::PauseSharingInfo::kOn);
+  QCOMPARE(info.m_state, Server::PauseSharingInfo::kOn);
+}
+
+void ServerTests::PauseSharingAction_format()
+{
+  using Action = InputFilter::PauseSharingAction;
+  QCOMPARE(Action(nullptr).format(), "pauseSharing(toggle)");
+  QCOMPARE(Action(nullptr, Action::kOn).format(), "pauseSharing(on)");
+  QCOMPARE(Action(nullptr, Action::kOff).format(), "pauseSharing(off)");
+
+  std::unique_ptr<InputFilter::Action> clone(Action(nullptr, Action::kOn).clone());
+  QCOMPARE(clone->format(), "pauseSharing(on)");
 }
 
 QTEST_MAIN(ServerTests)

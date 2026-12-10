@@ -151,6 +151,12 @@ enum class EventTypes : uint32_t
   */
   ServerLockCursorToComputer,
 
+  /** This event is sent to inform the server to pause or resume sharing. While paused the
+      cursor stays on the server computer and clipboard changes made on the server are not shared.
+      The event data is a pointer to PauseSharingInfo.
+  */
+  ServerPauseSharing,
+
   /// This event is sent when the computer has been switched to a client.
   ServerComputerSwitched,
 
