@@ -169,8 +169,8 @@ void ComputerSettingsDialog::setupModifierPresets()
     model->item(0)->setEnabled(false);
 
   ui->comboPreset->setToolTip(
-      tr("Remaps the modifier keys received by this computer.\n"
-         "Set it on the computer being controlled:\n"
+      tr("Remaps the modifier keys this computer receives.\n"
+         "Choose it for the computer being controlled, in the server's configuration:\n"
          "Mac → Windows/Linux: Command → Ctrl, Option → Win, Control → Alt\n"
          "Windows/Linux → Mac: Ctrl → Command, Win → Option, Alt → Control")
   );
