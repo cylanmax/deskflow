@@ -36,6 +36,7 @@ ActionDialog::ActionDialog(QWidget *parent, const ServerConfig &config, Hotkey &
 
   ui->comboSwitchInDirection->setCurrentIndex(m_action.switchDirection());
   ui->comboLockCursorToComputer->setCurrentIndex(m_action.lockCursorMode());
+  ui->comboPauseSharing->setCurrentIndex(m_action.pauseSharingMode());
 
   ui->comboActionType->setCurrentIndex(m_action.type());
   ui->comboTriggerOn->setCurrentIndex(m_action.activeOnRelease());
@@ -62,6 +63,7 @@ ActionDialog::ActionDialog(QWidget *parent, const ServerConfig &config, Hotkey &
   ui->comboSwitchToComputer->setVisible(false);
   ui->comboSwitchInDirection->setVisible(false);
   ui->comboLockCursorToComputer->setVisible(false);
+  ui->comboPauseSharing->setVisible(false);
 
   actionTypeChanged(ui->comboActionType->currentIndex());
 }
@@ -95,6 +97,7 @@ void ActionDialog::accept()
   m_action.setSwitchComputerName(ui->comboSwitchToComputer->currentData().toString());
   m_action.setSwitchDirection(ui->comboSwitchInDirection->currentIndex());
   m_action.setLockCursorMode(ui->comboLockCursorToComputer->currentIndex());
+  m_action.setPauseSharingMode(ui->comboPauseSharing->currentIndex());
   m_action.setActiveOnRelease(ui->comboTriggerOn->currentIndex());
   m_action.setRestartServer(ui->comboActionType->currentIndex() == ActionTypes::RestartServer);
 
@@ -129,6 +132,7 @@ void ActionDialog::actionTypeChanged(int index)
   ui->comboSwitchToComputer->setVisible(index == ActionTypes::SwitchTo);
   ui->comboSwitchInDirection->setVisible(index == ActionTypes::SwitchInDirection);
   ui->comboLockCursorToComputer->setVisible(index == ActionTypes::ModifyCursorLock);
+  ui->comboPauseSharing->setVisible(index == ActionTypes::PauseSharing);
   QTimer::singleShot(1, this, &ActionDialog::updateSize);
 }
 

@@ -29,6 +29,7 @@ struct SettingsKeys
   inline static const QString ActiveOnRelease = QStringLiteral("activeOnRelease");
   inline static const QString HasComputers = QStringLiteral("hasScreens");
   inline static const QString RestartServer = QStringLiteral("restartServer");
+  inline static const QString PauseSharing = QStringLiteral("pauseSharingMode");
 };
 
 class Action
@@ -45,6 +46,7 @@ public:
     switchToNextComputer,
     lockCursorToComputer,
     restartAllConnections,
+    pauseSharing,
     mouseDown,
     mouseUp,
     mousebutton,
@@ -57,6 +59,12 @@ public:
     down
   };
   enum class LockCursorMode
+  {
+    toggle,
+    on,
+    off
+  };
+  enum class PauseSharingMode
   {
     toggle,
     on,
@@ -91,6 +99,9 @@ public:
   int lockCursorMode() const;
   void setLockCursorMode(int m);
 
+  int pauseSharingMode() const;
+  void setPauseSharingMode(int m);
+
   bool activeOnRelease() const;
   void setActiveOnRelease(bool b);
 
@@ -109,6 +120,7 @@ private:
   QString m_switchComputerName = QString();
   int m_switchDirection = static_cast<int>(SwitchDirection::left);
   int m_lockCursorMode = static_cast<int>(LockCursorMode::toggle);
+  int m_pauseSharingMode = static_cast<int>(PauseSharingMode::toggle);
   bool m_activeOnRelease = false;
   bool m_hasComputers = false;
   bool m_restartServer;
@@ -123,6 +135,7 @@ private:
       QStringLiteral("switchToNextScreen"),
       QStringLiteral("lockCursorToScreen"),
       QStringLiteral("restartServer"),
+      QStringLiteral("pauseSharing"),
       QStringLiteral("mouseDown"),
       QStringLiteral("mouseUp"),
       QStringLiteral("mousebutton")
@@ -133,6 +146,10 @@ private:
   };
 
   inline static const QStringList m_lockCursorModeNames{
+      QStringLiteral("toggle"), QStringLiteral("on"), QStringLiteral("off")
+  };
+
+  inline static const QStringList m_pauseSharingModeNames{
       QStringLiteral("toggle"), QStringLiteral("on"), QStringLiteral("off")
   };
 };

@@ -50,6 +50,10 @@ QString Action::text() const
     text.append(m_commandTemplate.arg(m_lockCursorModeNames.at(m_lockCursorMode)));
     break;
 
+  case Type::pauseSharing:
+    text.append(m_commandTemplate.arg(m_pauseSharingModeNames.at(m_pauseSharingMode)));
+    break;
+
   default:
     break;
   }
@@ -78,6 +82,7 @@ void Action::loadSettings(QSettings &settings)
   setSwitchComputerName(settings.value(SettingsKeys::SwitchToComputer).toString());
   setSwitchDirection(settings.value(SettingsKeys::SwitchDirection, static_cast<int>(SwitchDirection::left)).toInt());
   setLockCursorMode(settings.value(SettingsKeys::LockToComputer, static_cast<int>(LockCursorMode::toggle)).toInt());
+  setPauseSharingMode(settings.value(SettingsKeys::PauseSharing, static_cast<int>(PauseSharingMode::toggle)).toInt());
   setActiveOnRelease(settings.value(SettingsKeys::ActiveOnRelease, false).toBool());
   setHaveComputers(settings.value(SettingsKeys::HasComputers, false).toBool());
   setRestartServer(settings.value(SettingsKeys::RestartServer, false).toBool());
@@ -98,6 +103,7 @@ void Action::saveSettings(QSettings &settings) const
   settings.setValue(SettingsKeys::SwitchToComputer, m_switchComputerName);
   settings.setValue(SettingsKeys::SwitchDirection, m_switchDirection);
   settings.setValue(SettingsKeys::LockToComputer, m_lockCursorMode);
+  settings.setValue(SettingsKeys::PauseSharing, m_pauseSharingMode);
   settings.setValue(SettingsKeys::ActiveOnRelease, m_activeOnRelease);
   settings.setValue(SettingsKeys::HasComputers, m_hasComputers);
   settings.setValue(SettingsKeys::RestartServer, m_restartServer);
@@ -145,6 +151,16 @@ int Action::switchDirection() const
 int Action::lockCursorMode() const
 {
   return m_lockCursorMode;
+}
+
+int Action::pauseSharingMode() const
+{
+  return m_pauseSharingMode;
+}
+
+void Action::setPauseSharingMode(int m)
+{
+  m_pauseSharingMode = m;
 }
 
 bool Action::activeOnRelease() const

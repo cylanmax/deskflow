@@ -238,6 +238,40 @@ void InputFilter::LockCursorToComputerAction::perform(const Event &event)
   );
 }
 
+InputFilter::PauseSharingAction::PauseSharingAction(IEventQueue *events, Mode mode) : m_mode(mode), m_events(events)
+{
+  // do nothing
+}
+
+InputFilter::PauseSharingAction::Mode InputFilter::PauseSharingAction::getMode() const
+{
+  return m_mode;
+}
+
+InputFilter::Action *InputFilter::PauseSharingAction::clone() const
+{
+  return new PauseSharingAction(*this);
+}
+
+std::string InputFilter::PauseSharingAction::format() const
+{
+  static const char *s_mode[] = {"off", "on", "toggle"};
+
+  return deskflow::string::sprintf("pauseSharing(%s)", s_mode[m_mode]);
+}
+
+void InputFilter::PauseSharingAction::perform(const Event &event)
+{
+  static const Server::PauseSharingInfo::State s_state[] = {
+      Server::PauseSharingInfo::kOff, Server::PauseSharingInfo::kOn, Server::PauseSharingInfo::kToggle
+  };
+
+  auto *info = new Server::PauseSharingInfo(s_state[m_mode]);
+  m_events->addEvent(
+      Event(EventTypes::ServerPauseSharing, event.getTarget(), info, Event::EventFlags::DeliverImmediately)
+  );
+}
+
 InputFilter::RestartServer::RestartServer(Mode mode) : m_mode(mode)
 {
   // do nothing

@@ -134,6 +134,18 @@ p, li { white-space: pre-wrap; }
         <source>Switch to %1</source>
         <translation type="unfinished">Cambiar a %1</translation>
     </message>
+    <message>
+        <source>Pause sharing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toggle pause</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Resume sharing</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ClientConfigDialog</name>
@@ -345,8 +357,8 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Remaps the modifier keys received by this computer.
-Set it on the computer being controlled:
+        <source>Remaps the modifier keys this computer receives.
+Choose it for the computer being controlled, in the server&apos;s configuration:
 Mac → Windows/Linux: Command → Ctrl, Option → Win, Control → Alt
 Windows/Linux → Mac: Ctrl → Command, Win → Option, Alt → Control</source>
         <translation type="unfinished"></translation>
