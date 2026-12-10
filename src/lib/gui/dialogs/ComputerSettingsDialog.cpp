@@ -9,11 +9,14 @@
 #include "ui_ComputerSettingsDialog.h"
 
 #include "gui/config/Computer.h"
+#include "gui/config/ModifierPreset.h"
 #include "validators/AliasValidator.h"
 #include "validators/ComputerLineNameValidator.h"
 #include "validators/ValidationError.h"
 
 #include <QMessageBox>
+#include <QSignalBlocker>
+#include <QStandardItemModel>
 
 #include <common/Settings.h>
 
@@ -50,6 +53,7 @@ ComputerSettingsDialog::ComputerSettingsDialog(QWidget *parent, Computer *comput
   ui->comboMeta->setCurrentIndex(m_computer->modifier(static_cast<int>(KeyboardModifier::Meta)));
   ui->comboSuper->setCurrentIndex(m_computer->modifier(static_cast<int>(KeyboardModifier::Super)));
   ui->comboAltGr->setCurrentIndex(m_computer->modifier(static_cast<int>(KeyboardModifier::AltGr)));
+  setupModifierPresets();
 
   ui->chkDeadTopLeft->setChecked(m_computer->switchCorner(static_cast<int>(TopLeft)));
   ui->chkDeadTopRight->setChecked(m_computer->switchCorner(static_cast<int>(TopRight)));
@@ -150,4 +154,61 @@ void ComputerSettingsDialog::checkNewAliasName(const QString &text)
 void ComputerSettingsDialog::aliasSelected()
 {
   ui->btnRemoveAlias->setEnabled(!ui->listAliases->selectedItems().isEmpty());
+}
+
+void ComputerSettingsDialog::setupModifierPresets()
+{
+  using enum ModifierPreset;
+  ui->comboPreset->addItem(tr("Custom"), static_cast<int>(Custom));
+  ui->comboPreset->addItem(tr("Default"), static_cast<int>(Default));
+  ui->comboPreset->addItem(tr("Mac → Windows/Linux"), static_cast<int>(MacToWinLinux));
+  ui->comboPreset->addItem(tr("Windows/Linux → Mac"), static_cast<int>(WinLinuxToMac));
+
+  // "Custom" only reports a hand-made mapping, it can not be picked
+  if (auto *model = qobject_cast<QStandardItemModel *>(ui->comboPreset->model()))
+    model->item(0)->setEnabled(false);
+
+  ui->comboPreset->setToolTip(
+      tr("Remaps the modifier keys received by this computer.\n"
+         "Set it on the computer being controlled:\n"
+         "Mac → Windows/Linux: Command → Ctrl, Option → Win, Control → Alt\n"
+         "Windows/Linux → Mac: Ctrl → Command, Win → Option, Alt → Control")
+  );
+
+  updateModifierPreset();
+
+  connect(ui->comboPreset, &QComboBox::activated, this, &ComputerSettingsDialog::applyModifierPreset);
+  for (auto *combo : modifierCombos())
+    connect(combo, &QComboBox::currentIndexChanged, this, &ComputerSettingsDialog::updateModifierPreset);
+}
+
+QList<QComboBox *> ComputerSettingsDialog::modifierCombos() const
+{
+  // Same order as KeyboardModifier and ModifierMapping
+  return {ui->comboShift, ui->comboCtrl, ui->comboAlt, ui->comboMeta, ui->comboSuper, ui->comboAltGr};
+}
+
+void ComputerSettingsDialog::applyModifierPreset(int index)
+{
+  const auto preset = static_cast<ModifierPreset>(ui->comboPreset->itemData(index).toInt());
+  if (preset == ModifierPreset::Custom)
+    return;
+
+  const auto mapping = modifierPresetMapping(preset);
+  const auto combos = modifierCombos();
+  for (qsizetype i = 0; i < combos.size(); ++i) {
+    const QSignalBlocker blocker(combos.at(i));
+    combos.at(i)->setCurrentIndex(static_cast<int>(mapping.at(static_cast<std::size_t>(i))));
+  }
+}
+
+void ComputerSettingsDialog::updateModifierPreset()
+{
+  ModifierMapping mapping{};
+  const auto combos = modifierCombos();
+  for (qsizetype i = 0; i < combos.size(); ++i)
+    mapping.at(static_cast<std::size_t>(i)) = static_cast<KeyboardModifier>(combos.at(i)->currentIndex());
+
+  const QSignalBlocker blocker(ui->comboPreset);
+  ui->comboPreset->setCurrentIndex(ui->comboPreset->findData(static_cast<int>(detectModifierPreset(mapping))));
 }

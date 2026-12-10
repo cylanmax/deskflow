@@ -1,0 +1,176 @@
+# Manually build macOS and Windows packages and publish them as a GitHub release.
+# Run it from the Actions tab: "Manual Release" -> "Run workflow".
+
+name: Manual Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, e.g. v1.27.0-custom.1"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark the release as a pre-release"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  CMAKE_CONFIGURE: "cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DSKIP_BUILD_TESTS=ON"
+
+jobs:
+  check-tag:
+    name: Check release tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+            echo "Tag must start with 'v' and only use letters, digits, '.', '_' or '-': $RELEASE_TAG" >&2
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "A release named $RELEASE_TAG already exists" >&2
+            exit 1
+          fi
+
+  build:
+    needs: check-tag
+    name: ${{ matrix.target.name }}
+    runs-on: ${{ matrix.target.runs-on }}
+    timeout-minutes: ${{ matrix.target.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: "windows-x64"
+            runs-on: "windows-2022"
+            timeout: 45
+            config-args: "-G Ninja"
+            vcpkg-triplet: x64-windows-release
+            arch: "amd64"
+            qt-version: 6.12
+
+          - name: "windows-arm64"
+            runs-on: "windows-11-arm"
+            timeout: 45
+            config-args: "-G Ninja"
+            vcpkg-triplet: arm64-windows
+            arch: "arm64"
+            qt-version: 6.12
+
+          - name: "macos-arm64"
+            runs-on: macos-15
+            timeout: 30
+            qt-version: 6.12
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
+
+          - name: "macos-x64"
+            runs-on: macos-15-intel
+            timeout: 40
+            qt-version: 6.9.3
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12 -DCMAKE_OSX_SYSROOT=/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'
+
+    steps:
+      # Gets all the tags so the version can be read with git describe
+      - name: Fancy Checkout
+        uses: sithlord48/fancy-checkout@v2
+
+      # Runs vcvarsall.bat; VC++ is already installed on the Windows runner
+      - name: Setup VC++ environment
+        if: ${{ runner.os == 'Windows' }}
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: ${{ matrix.target.arch }}
+          spectre: true
+
+      - name: Install dependencies
+        id: get-deps
+        uses: ./.github/actions/install-dependencies
+        with:
+          qt-version: ${{ matrix.target.qt-version }}
+          vcpkg-triplet: ${{ matrix.target.vcpkg-triplet }}
+
+      # The tag was validated by check-tag, so it is safe to expand below
+      - name: Set package label
+        shell: bash
+        run: echo "PACKAGE_LABEL=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+
+      # Default shell, as in CI: pwsh on Windows keeps the vcpkg toolchain path intact
+      - name: Configure
+        run: ${{ env.CMAKE_CONFIGURE }} ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="${{ env.PACKAGE_LABEL }}"
+
+      - name: Build and package
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" != "macOS" ]; then
+            cmake --build build --config Release -j8 --target package
+            exit 0
+          fi
+
+          # Creating the dmg sometimes fails on the macOS runners, so retry it
+          cmake --build build --config Release -j8
+          for i in $(seq 1 5); do
+            if cmake --build build --config Release -j8 --target package; then
+              exit 0
+            fi
+            echo "Package attempt $i failed"
+            sleep 1
+          done
+          echo "Packaging failed after 5 attempts" >&2
+          exit 1
+
+      # As in CI, a failing test does not stop the release (some macOS key tests are flaky)
+      - name: Unit tests
+        continue-on-error: true
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build/src/unittests --output-on-failure
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.target.name }}
+          path: ${{ github.workspace }}/build/deskflow[-_]*.*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    name: Publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: package-*
+          merge-multiple: true
+
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          ls -l dist
+          (cd dist && sha256sum -- * > sha256sums.txt)
+
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes)
+          if [ "$PRERELEASE" == "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" dist/* "${args[@]}"
